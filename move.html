@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Move">
+<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a18" media="(prefers-color-scheme: dark)">
+<title>Move — Exercise Generator</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a18;
+    --muted: #888780;
+    --accent: #1D9E75;
+    --accent-light: #E1F5EE;
+    --accent-dark: #0F6E56;
+    --danger: #D85A30;
+    --danger-light: #FAECE7;
+    --tag-bg: #F1EFE8;
+    --tag-text: #5F5E5A;
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #2C2C2A;
+      --border: rgba(255,255,255,0.1);
+      --text: #f0ede6;
+      --muted: #888780;
+      --accent-light: #085041;
+      --accent-dark: #9FE1CB;
+      --danger-light: #4A1B0C;
+      --danger: #F0997B;
+      --tag-bg: #444441;
+      --tag-text: #D3D1C7;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { max-width: 430px; margin: 0 auto; padding-bottom: 120px; }
+
+  .header {
+    padding: env(safe-area-inset-top, 44px) 20px 20px;
+    padding-top: max(env(safe-area-inset-top, 44px), 44px);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .body { padding: 20px 20px 0; }
+
+  .section { margin-bottom: 24px; }
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 16px; border-radius: 100px; font-size: 15px; font-weight: 500;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+    cursor: pointer; transition: transform 0.12s, background 0.12s, border-color 0.12s;
+    user-select: none; -webkit-user-select: none;
+  }
+  .chip:active { transform: scale(0.94); }
+  .chip.active-muscle { border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark); }
+  .chip.active-limit { border-color: var(--danger); background: var(--danger-light); color: var(--danger); }
+
+  .divider { height: 0.5px; background: var(--border); margin: 4px 0 20px; }
+
+  .go-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 17px;
+    background: var(--accent); color: white; border: none; border-radius: var(--radius);
+    font-size: 17px; font-weight: 600; cursor: pointer;
+    transition: transform 0.12s, background 0.12s;
+    -webkit-appearance: none; margin-bottom: 24px;
+  }
+  .go-btn:active { transform: scale(0.97); background: var(--accent-dark); }
+  .go-btn:disabled { opacity: 0.3; pointer-events: none; }
+  .go-btn svg { flex-shrink: 0; }
+
+  .group-block { margin-bottom: 22px; }
+  .group-name {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+  .exercise-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .ex-name { font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .ex-desc { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .ex-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .ex-tag {
+    font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 100px;
+    background: var(--tag-bg); color: var(--tag-text);
+  }
+  .ex-unavail { color: var(--muted); font-style: italic; font-size: 14px; }
+
+  .empty {
+    text-align: center; color: var(--muted); font-size: 15px;
+    padding: 48px 20px; line-height: 1.7;
+  }
+  .empty-icon { font-size: 40px; display: block; margin-bottom: 12px; }
+
+  .hint {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 24px;
+    font-size: 13px; color: var(--muted); line-height: 1.6;
+  }
+  .hint strong { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Move</h1>
+    <p>Bodyweight exercise generator</p>
+  </div>
+
+  <div class="body">
+    <div class="section" style="margin-top: 20px;">
+      <div class="section-label">Target muscle groups</div>
+      <div class="chip-row" id="muscle-chips"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Limitations — avoid stress on</div>
+      <div class="chip-row" id="limit-chips"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="go-btn" id="go-btn" disabled>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 2a8 8 0 100 16A8 8 0 0010 2zm0 1.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13z" fill="white" opacity="0.5"/>
+        <path d="M13 7l-4.5 2.6v.8L13 13V7z" fill="white"/>
+        <path d="M7 6h1.2v8H7z" fill="white"/>
+      </svg>
+      Generate workout
+    </button>
+
+    <div id="results">
+      <div class="empty">
+        <span class="empty-icon">&#x1F4AA;</span>
+        Select muscle groups above,<br>then tap Generate.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MUSCLES = ['Core','Legs','Chest','Back','Arms','Glutes','Shoulders','Full Body'];
+const LIMITS  = ['Knee','Shoulder','Hip','Wrist','Ankle','Lower Back','Neck','Elbow'];
+
+const EXERCISES = {
+  Core: [
+    { name:'Dead Bug', desc:'Lie on back, extend opposite arm & leg while keeping low back pressed flat. Alternate sides.', tags:['stability','anti-rotation'], avoid:['Lower Back','Neck'] },
+    { name:'Bird Dog', desc:'From hands & knees, extend opposite arm and leg. Hold 2s at top, return with control.', tags:['stability','balance'], avoid:['Wrist','Knee'] },
+    { name:'Forearm Plank', desc:'Forearms on floor, body in straight line from head to heels. Breathe steadily, hold.', tags:['isometric','endurance'], avoid:['Shoulder','Elbow'] },
+    { name:'Hollow Body Hold', desc:'On back, press low back into floor, arms overhead, legs raised slightly. Hold the shape.', tags:['isometric','control'], avoid:['Lower Back','Neck'] },
+    { name:'Glute Bridge March', desc:'In glute bridge position, alternate lifting each knee to 90° without dropping hips.', tags:['core','hip flexor'], avoid:['Lower Back','Hip'] },
+    { name:'Side Plank', desc:'On forearm, stack or stagger feet. Body in straight line. Hold each side.', tags:['lateral stability'], avoid:['Shoulder','Elbow'] },
+    { name:'Supine Leg Lowering', desc:'On back, lower straight legs slowly toward floor without arching the low back.', tags:['control','hip flexor'], avoid:['Lower Back','Hip'] },
+    { name:'Bear Crawl Hold', desc:'Hands and toes on floor, knees 2" off ground. Hold still or crawl slowly forward.', tags:['stability','full-body'], avoid:['Wrist','Shoulder','Knee'] },
+    { name:'McGill Curl-Up', desc:'One knee bent, hands under lower back. Lift head and shoulders a few inches only.', tags:['PT-standard','lumbar safe'], avoid:['Neck','Lower Back'] },
+    { name:'Stir the Pot (isometric)', desc:'In forearm plank on a stability ball or folded blanket, trace small circles with elbows.', tags:['anti-rotation','PT-standard'], avoid:['Shoulder','Elbow','Lower Back'] },
+  ],
+  Legs: [
+    { name:'Wall Sit', desc:'Back flat against wall, thighs parallel to floor. Hold the position and breathe.', tags:['isometric','quad'], avoid:['Knee'] },
+    { name:'Reverse Lunge', desc:'Step one foot back into a lunge. Drive through front heel to return. Less knee stress than forward lunge.', tags:['balance','unilateral'], avoid:['Knee','Hip','Ankle'] },
+    { name:'Step-Up (low step)', desc:'Step onto a stair or low platform, drive through the heel. Step back down with control.', tags:['functional','unilateral'], avoid:['Knee','Ankle'] },
+    { name:'Calf Raise', desc:'Rise onto toes slowly, lower with full control. Single-leg version adds balance challenge.', tags:['isolation','balance'], avoid:['Ankle'] },
+    { name:'Terminal Knee Extension', desc:'Loop band behind knee, start with soft knee, straighten against resistance. PT staple for quad activation.', tags:['PT-standard','quad'], avoid:[] },
+    { name:'Side-Lying Hip Abduction', desc:'Lie on side, lift top leg 30–40° keeping toes pointed forward. Controlled up and down.', tags:['hip','glute med'], avoid:['Hip'] },
+    { name:'Sumo Squat', desc:'Wide stance, toes angled out. Lower slowly, keep chest up. More hip-friendly than narrow squat.', tags:['compound','hip'], avoid:['Hip'] },
+    { name:'Hamstring Curl (prone)', desc:'Lie face down on floor, curl both heels toward glutes and lower slowly.', tags:['posterior chain'], avoid:['Knee','Lower Back'] },
+    { name:'Seated Leg Extension', desc:'Seated on chair edge, extend one leg slowly until straight, hold briefly, lower with control.', tags:['quad','PT-standard'], avoid:['Knee'] },
+    { name:'Standing Hip Circle', desc:'Balance on one foot, draw slow deliberate circles with opposite knee. Improves hip mobility.', tags:['mobility','balance'], avoid:['Knee','Ankle','Hip'] },
+  ],
+  Chest: [
+    { name:'Wall Push-Up', desc:'Hands on wall at chest height, lean body in and press back to start. Low-load, joint-friendly.', tags:['beginner-friendly'], avoid:['Shoulder','Elbow','Wrist'] },
+    { name:'Incline Push-Up', desc:'Hands on counter or step, body in plank position. Lower chest to surface and press back up.', tags:['pec','tricep'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Standard Push-Up', desc:'Classic floor push-up. Elbows at 45°, body rigid, lower chest to within an inch of floor.', tags:['compound'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Wide Push-Up', desc:'Hands wider than shoulders. Emphasizes outer chest and reduces tricep involvement.', tags:['pec'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Slow-Eccentric Push-Up', desc:'Lower in 4 counts, press back in 1. Builds strength through full range. Very effective.', tags:['eccentric','control'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Chest Squeeze (isometric)', desc:'Press palms together firmly at chest height. Hold 10–15 seconds. No equipment needed.', tags:['isometric'], avoid:['Shoulder','Elbow'] },
+  ],
+  Back: [
+    { name:'Superman', desc:'Lie face down, simultaneously lift arms, chest, and legs off the floor. Hold briefly at top.', tags:['posterior chain','lumbar'], avoid:['Lower Back','Neck'] },
+    { name:'Prone Y-T-W', desc:'Face down, form Y, T, and W shapes with arms and lift slightly. Classic PT scapula rehab.', tags:['PT-standard','scapula'], avoid:['Shoulder','Neck'] },
+    { name:'Doorframe Row', desc:'Grip doorframe at waist height, lean back with straight body, pull chest toward frame.', tags:['row','pull'], avoid:['Shoulder','Elbow','Wrist'] },
+    { name:'Band Pull-Apart', desc:'Hold band at shoulder width, pull apart horizontally with straight arms. Great for posture.', tags:['scapula','posture'], avoid:['Shoulder','Elbow'] },
+    { name:'Cat-Cow', desc:'On hands & knees, cycle spine between flexion and extension slowly in time with breath.', tags:['mobility','PT-standard'], avoid:['Wrist','Knee'] },
+    { name:'Thoracic Rotation', desc:'In quadruped, one hand behind head. Rotate elbow toward ceiling. Excellent for mid-back.', tags:['mobility','thoracic'], avoid:['Wrist','Neck'] },
+    { name:'Scapular Push-Up', desc:'In push-up position, squeeze and spread shoulder blades only — arms stay straight. Scapula control.', tags:['scapula','stability'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Prone Snow Angel', desc:'Face down, slide arms slowly from hips overhead and back. Deliberate, controlled movement.', tags:['scapula','posterior'], avoid:['Shoulder','Lower Back','Neck'] },
+  ],
+  Arms: [
+    { name:'Tricep Dip (chair)', desc:'Hands on chair seat, feet on floor. Bend elbows to lower hips toward floor and press back.', tags:['tricep'], avoid:['Shoulder','Elbow','Wrist'] },
+    { name:'Diamond Push-Up', desc:'Thumbs and index fingers form a diamond under sternum. Hits triceps hard.', tags:['tricep','chest'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Isometric Bicep Curl', desc:'Press hand upward under a table edge and resist with your bicep. Hold or pulse.', tags:['bicep','isometric'], avoid:['Elbow','Wrist'] },
+    { name:'Push-Up Negative', desc:'Start at the top of a push-up, lower as slowly as possible (5–8s). Eccentric arm builder.', tags:['eccentric','tricep'], avoid:['Shoulder','Wrist','Elbow'] },
+    { name:'Towel Curl', desc:'Step on a towel, grip both ends. Curl upward against the resistance of your foot.', tags:['bicep','creative'], avoid:['Elbow','Wrist'] },
+    { name:'Wrist Flex/Extend Stretch', desc:'Forearm parallel to floor, gently pull wrist back then forward. Hold each direction 20s.', tags:['mobility','PT-standard'], avoid:[] },
+  ],
+  Glutes: [
+    { name:'Glute Bridge', desc:'On back, knees bent, feet flat. Drive hips to ceiling, squeeze hard at top. Lower slowly.', tags:['PT-standard','hip extension'], avoid:['Lower Back','Hip'] },
+    { name:'Single-Leg Glute Bridge', desc:'Same as glute bridge but one leg extended. Significantly more demand on the working glute.', tags:['unilateral'], avoid:['Lower Back','Hip','Knee'] },
+    { name:'Clamshell', desc:'Lie on side, feet together. Open top knee like a clamshell against gravity. PT staple.', tags:['PT-standard','hip abductor'], avoid:['Hip','Knee'] },
+    { name:'Donkey Kick', desc:'Hands and knees, kick one heel toward ceiling keeping knee bent. Squeeze glute at top.', tags:['glute max'], avoid:['Wrist','Knee','Lower Back'] },
+    { name:'Fire Hydrant', desc:'Quadruped, lift bent knee out to side. Targets glute med and hip external rotators.', tags:['hip','glute med'], avoid:['Wrist','Knee','Hip'] },
+    { name:'Standing Hip Extension', desc:'Hand on wall for balance, kick one leg straight back and up with control. Isolates glute max.', tags:['glute max','balance'], avoid:['Lower Back','Hip'] },
+    { name:'Sumo Squat Pulse', desc:'Hold bottom of sumo squat position, pulse 2" up and down for reps.', tags:['endurance','glute'], avoid:['Hip','Knee'] },
+    { name:'Hip Thrust (floor)', desc:'Shoulders on floor edge, feet flat. Thrust hips to ceiling. Step up from glute bridge.', tags:['power','glute max'], avoid:['Lower Back','Hip','Knee'] },
+  ],
+  Shoulders: [
+    { name:'Scapular Retraction', desc:'Arms at sides, pull shoulder blades firmly together and hold 5s. Foundation of posture work.', tags:['PT-standard','posture'], avoid:[] },
+    { name:'Side-Lying External Rotation', desc:'Elbow at 90°, upper arm against side. Rotate forearm upward like a book opening. Classic PT.', tags:['PT-standard','rotator cuff'], avoid:['Shoulder','Elbow'] },
+    { name:'Wall Slide', desc:'Back flat on wall, arms bent 90°. Slide arms overhead slowly keeping contact. Scapula control.', tags:['scapula','mobility'], avoid:['Shoulder'] },
+    { name:'Pendulum Swing', desc:'Lean over a table, let arm hang freely. Gently swing in small circles. Decompresses the joint.', tags:['PT-standard','gentle'], avoid:[] },
+    { name:'I-Y-T Raises', desc:'Lie face down, raise arms into I, Y, and T positions slowly. Targets posterior shoulder and scapula.', tags:['posterior','scapula'], avoid:['Shoulder','Neck','Lower Back'] },
+    { name:'Band Pull-Apart', desc:'Hold band at chest width, pull arms apart horizontally. Keep elbows soft. Posterior chain.', tags:['posterior','scapula'], avoid:['Shoulder','Elbow'] },
+    { name:'Doorway Pec Stretch', desc:'Forearms on doorframe, gently lean through. Opens anterior shoulder and chest.', tags:['mobility','stretch'], avoid:['Shoulder','Elbow'] },
+    { name:'Shoulder CARs (quadruped)', desc:'In tabletop, make a slow, full controlled rotation of one shoulder. Articulation drill.', tags:['mobility','PT-standard'], avoid:['Wrist','Shoulder'] },
+  ],
+  'Full Body': [
+    { name:'Inchworm', desc:'Hinge to floor, walk hands out to plank, optional push-up, walk back to feet, stand. Flowing movement.', tags:['mobility','full-body'], avoid:['Wrist','Lower Back','Shoulder'] },
+    { name:'Standing Hip Hinge', desc:'Feet hip-width, push hips back with soft knees, spine long. Foundation of all posterior chain work.', tags:['PT-standard','posterior chain'], avoid:['Lower Back','Hip'] },
+    { name:'Slow Burpee (no jump)', desc:'Squat, step or walk out to plank, optional push-up, walk back, stand. No jump. Controlled.', tags:['compound','low-impact'], avoid:['Knee','Wrist','Shoulder','Lower Back'] },
+    { name:'Lunge to Overhead Reach', desc:'Step into a lunge, reach both arms straight overhead. Hip flexor stretch meets core work.', tags:['mobility','unilateral'], avoid:['Knee','Shoulder','Lower Back','Hip'] },
+    { name:'Step-Touch with Arm Swing', desc:'Side step alternating feet, swing opposite arms. Gentle full-body warm-up with heart rate elevation.', tags:['low-impact','warm-up'], avoid:['Knee','Shoulder'] },
+    { name:'Half-Kneeling Hip Flexor Stretch', desc:'One knee on floor, opposite foot forward. Tuck pelvis, lean gently forward. Held stretch.', tags:['mobility','PT-standard'], avoid:['Knee','Hip'] },
+  ],
+};
+
+let selectedMuscles = new Set();
+let selectedLimits  = new Set();
+
+function renderChips() {
+  const mc = document.getElementById('muscle-chips');
+  const lc = document.getElementById('limit-chips');
+  mc.innerHTML = '';
+  lc.innerHTML = '';
+  MUSCLES.forEach(m => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (selectedMuscles.has(m) ? ' active-muscle' : '');
+    c.textContent = m;
+    c.onclick = () => { selectedMuscles.has(m) ? selectedMuscles.delete(m) : selectedMuscles.add(m); update(); };
+    mc.appendChild(c);
+  });
+  LIMITS.forEach(l => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (selectedLimits.has(l) ? ' active-limit' : '');
+    c.textContent = l;
+    c.onclick = () => { selectedLimits.has(l) ? selectedLimits.delete(l) : selectedLimits.add(l); update(); };
+    lc.appendChild(c);
+  });
+}
+
+function update() {
+  renderChips();
+  document.getElementById('go-btn').disabled = selectedMuscles.size === 0;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generate() {
+  const results = document.getElementById('results');
+  let html = '';
+  selectedMuscles.forEach(group => {
+    const pool = (EXERCISES[group] || []).filter(ex =>
+      !ex.avoid.some(a => selectedLimits.has(a))
+    );
+    html += `<div class="group-block"><div class="group-name">${group}</div>`;
+    if (pool.length === 0) {
+      html += `<div class="exercise-card"><div class="ex-unavail">No exercises available — all options conflict with your current limitations.</div></div>`;
+    } else {
+      shuffle(pool).slice(0, 2).forEach(ex => {
+        const tags = ex.tags.map(t => `<span class="ex-tag">${t}</span>`).join('');
+        html += `<div class="exercise-card"><div class="ex-name">${ex.name}</div><div class="ex-desc">${ex.desc}</div><div class="ex-tags">${tags}</div></div>`;
+      });
+    }
+    html += '</div>';
+  });
+  results.innerHTML = html;
+  document.querySelector('.body').scrollTop = 0;
+  window.scrollTo({ top: document.getElementById('results').offsetTop - 20, behavior: 'smooth' });
+}
+
+document.getElementById('go-btn').onclick = generate;
+update();
+</script>
+</body>
+</html>
